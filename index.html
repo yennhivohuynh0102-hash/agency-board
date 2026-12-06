@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bảng Thông Báo Công Việc — Content Agency</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f3f5f6;--panel:#fff;--fg:#17232b;--muted:#586a74;--line:#d5dde1;
+  --accent:#0e6b66;--accent-fg:#fff;--accent-soft:#dcefec;
+  --warn:#8a5300;--warn-soft:#fcefd6;--bad:#a32c2c;--bad-soft:#f9e1e1;
+  --font:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10171b;--panel:#182228;--fg:#e6eef1;--muted:#93a6af;--line:#2b3a42;
+  --accent:#52c1b8;--accent-fg:#06201e;--accent-soft:#173a38;
+  --warn:#f0bd62;--warn-soft:#3a2d12;--bad:#f09393;--bad-soft:#3d1d1d;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10171b;--panel:#182228;--fg:#e6eef1;--muted:#93a6af;--line:#2b3a42;
+  --accent:#52c1b8;--accent-fg:#06201e;--accent-soft:#173a38;
+  --warn:#f0bd62;--warn-soft:#3a2d12;--bad:#f09393;--bad-soft:#3d1d1d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--font);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}h3{font-size:14px;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--fg);padding:7px 14px;border-radius:6px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.danger{color:var(--bad)}
+button.small{padding:4px 10px;font-size:12.5px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);white-space:nowrap;padding:8px 14px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.todo{border:2px solid var(--warn);background:var(--warn-soft)}
+.todo h2{color:var(--warn)}
+.todo ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.todo li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;background:var(--panel);padding:8px 12px;border-radius:8px;border:1px solid var(--line)}
+.link{padding:0;border:0;background:none;color:var(--accent);text-align:left;text-decoration:underline}
+.cols{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.list,.detail,.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+.detail{gap:16px}
+.item{text-align:left;font-weight:400;display:flex;flex-direction:column;gap:4px;padding:10px 12px}
+.item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+dl{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px 16px;margin:14px 0 0}
+dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:520px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:8px}}
+a{color:var(--accent)}
+.block{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.track span{height:6px;border-radius:3px;background:var(--line)}
+.track span.on{background:var(--accent)}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.num{font-variant-numeric:tabular-nums}
+pre{margin:0;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--accent-soft);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:140px;min-width:0}
+.col.over{outline:2px dashed var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card[draggable="true"]{cursor:grab}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters select{width:auto;max-width:100%}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(640px,calc(100vw - 32px));max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}
+textarea{resize:vertical;min-height:64px}
+textarea.tall{min-height:240px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.err{color:var(--bad);font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="row between">
+    <div>
+      <h1>Bảng Thông Báo Công Việc — Agency</h1>
+      <p class="muted" id="summary">Đang tải dữ liệu mới nhất…</p>
+    </div>
+    <div class="row">
+      <span class="pill" id="syncTime">Đang kết nối</span>
+      <button type="button" class="small" id="btnRefresh">↻ Làm mới</button>
+      <button type="button" class="small" id="btnAuth">Chế độ xem</button>
+    </div>
+  </header>
+  <p id="notice" class="err" role="alert" hidden></p>
+  <section class="panel todo" id="todo" hidden></section>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"></div>
+</div>
+<dialog id="dlg"></dialog>
+
+<script>
+const STAGES = [["nguyen-lieu","Nguyên liệu"],["brief","Brief / Kế hoạch"],["prompt","Làm prompt / Nội dung"],["duyet-prompt","Sếp duyệt"],["viet","Triển khai / Build"],["qa","QA / Kiểm cổng"],["ban-giao","Bàn giao / Nháp WP"],["da-dang","Đã đăng"]];
+const COLUMNS = [["cho","Chờ làm"],["dang","Đang chạy"],["xong","Hoàn thành"]];
+const OWNERS = ["Sếp","Điều phối","SEO","Writer","Web","Checker"];
+const STATUSES = ["Đang làm","Chờ Sếp","Chờ khách","Tạm dừng","Hoàn thành"];
+const PSTATUS = ["Chờ duyệt","Đã duyệt","Cần sửa"];
+const PF = [
+  {k:"name",l:"Tên dự án",req:1},
+  {k:"status",l:"Trạng thái",opts:STATUSES},
+  {k:"language",l:"Ngôn ngữ và vùng",must:1},
+  {k:"website",l:"Website",must:1,ph:"https://"},
+  {k:"ymyl",l:"Dự án YMYL",must:1,opts:["","Không","Có"]},
+  {k:"services",l:"Hạng mục / Trang trọng tâm",must:1,area:1},
+  {k:"cta",l:"Hành động chính (CTA)",must:1,area:1},
+  {k:"voice",l:"Giọng văn & định hướng thương hiệu",must:1,area:1},
+  {k:"location",l:"Địa chỉ / Khu vực"},
+  {k:"package",l:"Gói / Phạm vi công việc"},
+  {k:"contact",l:"Thông tin liên hệ chính thức"},
+  {k:"notes",l:"Ghi chú tiến độ (không lưu mật khẩu)",area:1}
+];
+const AF = [
+  {k:"title",l:"Hạng mục / Bài / Cụm trang",req:1},
+  {k:"code",l:"Mã việc / Mã bài",ph:"YYYY-MM-slug"},
+  {k:"keyword",l:"Từ khoá / URL chính"},
+  {k:"stage",l:"Bước hiện tại",opts:STAGES},
+  {k:"files",l:"Đường dẫn file trong kho",area:1},
+  {k:"notes",l:"Ghi chú",area:1}
+];
+const RF = [
+  {k:"name",l:"Tên tài liệu / Prompt / Kế hoạch",req:1},
+  {k:"kind",l:"Loại",opts:["Kế hoạch Website","Prompt brand","Prompt bài","Bảng Silo SEO"]},
+  {k:"code",l:"Mã việc / Mã bài"},
+  {k:"status",l:"Trạng thái duyệt",opts:PSTATUS},
+  {k:"comment",l:"Góp ý của Sếp",area:1},
+  {k:"content",l:"Nội dung chi tiết",req:1,tall:1},
+  {k:"path",l:"Đường dẫn file"}
+];
+
+const $ = id => document.getElementById(id);
+const data = {projects:[],articles:[],tasks:[],prompts:[],keywords:[],updatedAt:""};
+const params = new URLSearchParams(location.search);
+const gistId = params.get("k") || localStorage.getItem("agy_board_gist") || "";
+if (params.get("k")) localStorage.setItem("agy_board_gist", params.get("k"));
+let ghToken = localStorage.getItem("agy_board_token") || "";
+let canWrite = Boolean(ghToken && gistId);
+let ready = false, tab = "cong-viec", current = "", sub = "ho-so", fProject = "all", fOwner = "all";
+const openPrompts = new Set();
+
+function readHash(){
+  const h = location.hash.slice(1);
+  if (h === "cong-viec") tab = "cong-viec";
+  else if (h.startsWith("du-an")){ tab = "du-an"; if (h.length > 6) current = h.slice(6); }
+}
+function writeHash(){
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + (tab === "cong-viec" ? tab : tab + (current ? "-" + current : ""))); } catch (e) {}
+}
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})){
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const c of kids) if (c != null && c !== false) n.append(c);
+  return n;
+}
+const btn = (text, fn, cls) => el("button", {type:"button", class:cls || false, onclick:fn}, text);
+const pill = (t, c) => el("span", {class:"pill" + (c ? " " + c : "")}, t);
+const missing = p => PF.filter(f => f.must && !String(p[f.k] || "").trim()).map(f => f.l);
+const pname = id => (data.projects.find(p => p.id === id) || {}).name || "Chung";
+const today = () => new Date().toLocaleDateString("sv-SE");
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function fail(text){ $("notice").textContent = text; $("notice").hidden = !text; }
+
+async function loadBoard(){
+  try {
+    let raw = null;
+    if (gistId){
+      const headers = {"Accept": "application/vnd.github+json"};
+      if (ghToken) headers["Authorization"] = "Bearer " + ghToken;
+      const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(gistId) + "?t=" + Date.now(), {headers, cache:"no-store"});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const g = await r.json();
+      const file = g.files["agency-board-data.json"] || Object.values(g.files)[0];
+      raw = JSON.parse(file.content);
+    } else {
+      const r = await fetch("./data.json?t=" + Date.now(), {cache:"no-store"});
+      if (!r.ok) throw new Error("Thiếu mã bảng (?k=...)");
+      raw = await r.json();
+    }
+    for (const k of ["projects","articles","tasks","prompts","keywords"]) data[k] = Array.isArray(raw[k]) ? raw[k] : [];
+    data.updatedAt = raw.updatedAt || new Date().toISOString();
+    ready = true;
+    fail("");
+    const dt = new Date(data.updatedAt);
+    $("syncTime").textContent = "Cập nhật: " + (isNaN(dt) ? "vừa xong" : dt.toLocaleString("vi-VN", {hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}));
+    $("btnAuth").textContent = canWrite ? "✎ Đang bật quyền sửa" : "👁 Chế độ xem (Bấm để sửa)";
+    render();
+  } catch (e){
+    fail("Không tải được dữ liệu mới (" + e.message + "). Kiểm tra lại đường dẫn có ?k=...");
+  }
+}
+
+async function pushBoard(){
+  if (!canWrite) return;
+  data.updatedAt = new Date().toISOString();
+  const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(gistId), {
+    method: "PATCH",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + ghToken,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({files: {"agency-board-data.json": {content: JSON.stringify(data, null, 2)}}})
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const dt = new Date(data.updatedAt);
+  $("syncTime").textContent = "Đã lưu: " + dt.toLocaleTimeString("vi-VN", {hour:"2-digit",minute:"2-digit"});
+  render();
+}
+
+async function save(coll, id, body, merge){
+  const list = data[coll];
+  const idx = list.findIndex(x => x.id === id);
+  const now = new Date().toISOString();
+  if (idx >= 0) list[idx] = merge ? {...list[idx], ...body, updatedAt:now} : {...body, id, updatedAt:now};
+  else list.push({...body, id, updatedAt:now});
+  await pushBoard();
+}
+
+async function removeDoc(coll, id){
+  data[coll] = data[coll].filter(x => x.id !== id);
+  await pushBoard();
+}
+
+async function quick(button, coll, id, body){
+  button.disabled = true;
+  try { await save(coll, id, body, true); fail(""); }
+  catch (e){ button.disabled = false; fail("Chưa lưu được (" + e.message + ")."); }
+}
+
+const taskFields = () => [
+  {k:"title",l:"Việc cần làm",req:1},
+  {k:"project",l:"Dự án",opts:[["","Chung của agency"], ...data.projects.map(p => [p.id, p.name])]},
+  {k:"owner",l:"Người phụ trách",opts:OWNERS},
+  {k:"column",l:"Cột trạng thái",opts:COLUMNS},
+  {k:"due",l:"Hạn",date:1},
+  {k:"note",l:"Chi tiết / Kết quả / Cổng",area:1}
+];
+
+function go(t, id, s){ tab = t; if (id) current = id; if (s) sub = s; writeHash(); render(); }
+
+function render(){
+  if (!ready) return;
+  const P = data.projects;
+  if (!P.some(p => p.id === current)) current = P[0] ? P[0].id : "";
+  const open = data.tasks.filter(t => t.column !== "xong");
+  const waiting = data.prompts.filter(r => r.status === "Chờ duyệt");
+  const boss = open.filter(t => t.owner === "Sếp");
+  $("summary").textContent = P.length + " dự án · " + open.length + " việc đang mở · " + (waiting.length + boss.length) + " mục cần Sếp";
+
+  $("tabs").replaceChildren(...[
+    ["cong-viec","Bảng Công Việc (" + open.length + " đang chạy / chờ)"],
+    ["du-an","Hồ Sơ Dự Án (" + P.length + ")"]
+  ].map(([k, text]) =>
+    el("button", {type:"button", role:"tab", "aria-selected": String(tab === k), onclick:() => go(k)}, text)));
+
+  const todo = $("todo");
+  todo.hidden = !(waiting.length + boss.length);
+  todo.replaceChildren(
+    el("h2", null, "⚡ Cần Sếp duyệt / cung cấp (" + (waiting.length + boss.length) + ")"),
+    el("ul", null,
+      ...waiting.map(r => el("li", null,
+        pill("Chờ duyệt", "warn"),
+        btn(pname(r.project) + " — " + r.name, () => { openPrompts.add(r.id); go("du-an", r.project, "prompt"); }, "link"))),
+      ...boss.map(t => el("li", null,
+        pill("Việc của Sếp", "warn"),
+        el("strong", null, "[" + pname(t.project) + "] " + t.title),
+        t.note ? el("span", {class:"muted"}, "— " + t.note) : null))));
+
+  $("view").replaceChildren(tab === "cong-viec" ? boardView() : projectsView());
+}
+
+function projectsView(){
+  const list = el("nav", {class:"list", "aria-label":"Danh sách dự án"},
+    canWrite ? btn("+ Thêm dự án", () => openForm("projects", PF, {status:"Đang làm"}), "primary") : null,
+    ...data.projects.map(p => {
+      const n = data.tasks.filter(a => a.project === p.id && a.column !== "xong").length, m = missing(p).length;
+      return el("button", {type:"button", class:"item", "aria-current": String(p.id === current), onclick:() => go("du-an", p.id)},
+        el("strong", null, p.name || p.id),
+        el("span", {class:"muted"}, (p.status || "Đang làm") + " · " + n + " việc đang mở"),
+        m ? el("span", null, pill("Còn " + m + " mục chờ xác nhận", "warn")) : null);
+    }));
+  const p = data.projects.find(x => x.id === current);
+  const detail = el("main", {class:"detail"});
+  if (!p) detail.append(el("section", {class:"panel"}, el("h2", null, "Chưa có dự án")));
+  else {
+    const kw = (data.keywords.find(k => k.id === p.id) || {}).items || [];
+    const mine = n => data[n].filter(x => x.project === p.id);
+    const subs = [
+      ["ho-so","Hồ sơ khách"],
+      ["bai-viet","Hạng mục / Tiến độ (" + mine("articles").length + ")"],
+      ["prompt","Kế hoạch & Prompt (" + mine("prompts").length + ")"],
+      ["tu-khoa","Silo & Từ khoá (" + kw.length + ")"]
+    ];
+    detail.append(
+      el("div", {class:"row"}, el("h2", null, p.name || p.id), p.status ? pill(p.status, /^Chờ/.test(p.status) ? "warn" : "") : null),
+      el("div", {class:"tabs", role:"tablist"}, ...subs.map(([k, text]) =>
+        el("button", {type:"button", role:"tab", "aria-selected": String(sub === k), onclick:() => { sub = k; render(); }}, text))),
+      sub === "tu-khoa" ? keywordView(p, kw) : sub === "prompt" ? promptView(p, mine("prompts")) : sub === "bai-viet" ? articleView(p, mine("articles")) : infoView(p));
+  }
+  return el("div", {class:"cols"}, list, detail);
+}
+
+function infoView(p){
+  const dl = el("dl");
+  for (const f of PF.slice(2)){
+    const v = String(p[f.k] || "").trim();
+    let dd;
+    if (!v) dd = el("dd", null, f.must ? pill("Chưa có, cần xác nhận", "warn") : el("span", {class:"muted"}, "—"));
+    else if (f.k === "website" && /^https?:\/\/\S+$/.test(v)) dd = el("dd", null, el("a", {href:v, target:"_blank", rel:"noopener"}, v));
+    else dd = el("dd", null, v);
+    dl.append(el("dt", null, f.l), dd);
+  }
+  return el("section", {class:"panel"}, el("div", {class:"row between"}, el("h3", null, "Thông tin chuẩn dự án"),
+    canWrite ? btn("Sửa thông tin", () => openForm("projects", PF, p), "small") : null), dl);
+}
+
+const KW_COLS = [["k","Trang / Từ khoá chính"],["sub","Biến thể / Nhóm"],["url","URL đích"],["volume","Loại (Page/Post)"],["intent","Intent / Vai trò"],["code","Ghi chú"]];
+function kwCell(c, r){
+  const v = r[c[0]];
+  if (!v) return "—";
+  if (c[0] === "sub") return el("div", {class:"row"}, ...String(v).split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => pill(s)));
+  if (c[0] === "url") return /^https?:\/\//.test(v) ? el("a", {href:v, target:"_blank", rel:"noopener noreferrer"}, v.replace(/^https?:\/\/(www\.)?/, "")) : String(v);
+  return v;
+}
+function keywordView(p, items){
+  return el("section", {class:"panel"},
+    el("div", {class:"row between"}, el("h3", null, "Bảng Silo URL & Từ khoá"),
+      items.length ? btn("Chép bảng", async () => {
+        const text = items.map(r => KW_COLS.map(c => r[c[0]] || "").join("\t")).join("\n");
+        try { await navigator.clipboard.writeText(text); } catch (e){}
+      }, "small") : null),
+    items.length ? el("div", {class:"scroll"}, el("table", null,
+      el("thead", null, el("tr", null, ...KW_COLS.map(c => el("th", null, c[1])))),
+      el("tbody", null, ...items.map(r => el("tr", null, ...KW_COLS.map(c => el("td", null, kwCell(c, r))))))))
+    : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."));
+}
+
+function promptView(p, rows){
+  return el("section", {class:"panel"},
+    el("div", {class:"row between"}, el("h3", null, "Kế hoạch & Prompt"),
+      canWrite ? btn("+ Thêm", () => openForm("prompts", RF, {project:p.id, status:"Chờ duyệt"}), "small") : null),
+    rows.length ? null : el("p", {class:"muted", style:"margin-top:8px"}, "Chưa có kế hoạch/prompt nào được đăng lên."),
+    ...rows.map(r => {
+      const isOpen = openPrompts.has(r.id);
+      let armed = false;
+      const approve = btn("Duyệt", () => {
+        if (!armed){ armed = true; approve.textContent = "Bấm lần nữa để duyệt"; return; }
+        quick(approve, "prompts", r.id, {status:"Đã duyệt"});
+      }, "small primary");
+      return el("div", {class:"block"},
+        el("div", {class:"row"}, el("h3", null, r.name), pill(r.kind || "Tài liệu"),
+          pill(r.status || "Chờ duyệt", r.status === "Đã duyệt" ? "" : r.status === "Cần sửa" ? "bad" : "warn")),
+        r.comment ? el("p", null, "Góp ý Sếp: " + r.comment) : null,
+        r.path ? el("p", {class:"muted"}, "File: " + r.path) : null,
+        el("div", {class:"row"},
+          btn(isOpen ? "Thu gọn" : "Xem nội dung", () => { isOpen ? openPrompts.delete(r.id) : openPrompts.add(r.id); render(); }, "small"),
+          canWrite && r.status !== "Đã duyệt" ? approve : null),
+        isOpen ? el("pre", {tabindex:"0"}, r.content || "") : null);
+    }));
+}
+
+function articleView(p, rows){
+  return el("section", {class:"panel"},
+    el("div", {class:"row between"}, el("h3", null, "Tiến độ từng cụm hạng mục / bài"),
+      canWrite ? btn("+ Thêm", () => openForm("articles", AF, {project:p.id, stage:"nguyen-lieu"}), "small") : null),
+    rows.length ? null : el("p", {class:"muted", style:"margin-top:8px"}, "Chưa có hạng mục chi tiết."),
+    ...rows.map(a => {
+      const i = Math.max(0, STAGES.findIndex(s => s[0] === a.stage));
+      return el("div", {class:"block"},
+        el("div", {class:"row between"}, el("h3", null, a.title), canWrite ? btn("Cập nhật", () => openForm("articles", AF, a), "small") : null),
+        el("div", {class:"track"}, ...STAGES.map((s, j) => el("span", {class: j <= i ? "on" : "", title:s[1]}))),
+        el("p", null, pill("Bước " + (i+1) + "/8: " + STAGES[i][1]), " ", el("span", {class:"muted"}, [a.code, a.keyword].filter(Boolean).join(" · "))),
+        a.notes ? el("p", {class:"muted"}, a.notes) : null,
+        a.files ? el("p", {class:"muted"}, "File: " + a.files) : null);
+    }));
+}
+
+function boardView(){
+  if (fProject !== "all" && !data.projects.some(p => p.id === fProject)) fProject = "all";
+  const select = (label, value, opts, set) => {
+    const s = el("select", {"aria-label":label, onchange:e => { set(e.target.value); render(); }},
+      ...opts.map(([v, t]) => el("option", {value:v}, t)));
+    s.value = value; return s;
+  };
+  const shown = data.tasks.filter(t => (fProject === "all" || t.project === fProject) && (fOwner === "all" || t.owner === fOwner));
+  const board = el("div", {class:"board"}, ...COLUMNS.map(([key, label], ci) => {
+    const cards = shown.filter(t => (t.column || "cho") === key);
+    return el("section", {class:"col"},
+      el("h3", null, label + " (" + cards.length + ")"),
+      cards.length ? null : el("p", {class:"muted"}, "Trống."),
+      ...cards.map(t => {
+        const move = (to, text) => { const b = btn(text, () => quick(b, "tasks", t.id, {column:to}), "small"); return b; };
+        const late = t.due && key !== "xong" && t.due < today();
+        return el("article", {class:"card"},
+          el("strong", null, t.title),
+          el("div", {class:"row"},
+            pill(t.owner || "Chưa giao", t.owner === "Sếp" ? "warn" : ""),
+            pill(pname(t.project)),
+            t.due ? pill((late ? "Trễ " : "Hạn ") + t.due.split("-").reverse().join("/"), late ? "bad" : "") : null),
+          t.note ? el("p", {class:"muted"}, t.note) : null,
+          canWrite ? el("div", {class:"row"},
+            ci > 0 ? move(COLUMNS[ci-1][0], "← " + COLUMNS[ci-1][1]) : null,
+            ci < 2 ? move(COLUMNS[ci+1][0], COLUMNS[ci+1][1] + " →") : null,
+            btn("Sửa", () => openForm("tasks", taskFields(), t), "small")) : null);
+      }));
+  }));
+  return el("div", {class:"stack"},
+    el("div", {class:"row between"},
+      el("div", {class:"filters"},
+        select("Lọc dự án", fProject, [["all","Tất cả dự án"], ...data.projects.map(p => [p.id, p.name])], v => fProject = v),
+        select("Lọc người làm", fOwner, [["all","Mọi vai"], ...OWNERS.map(o => [o, o])], v => fOwner = v)),
+      canWrite ? btn("+ Thêm việc", () => openForm("tasks", taskFields(), {column:"cho", owner:"Điều phối", project: fProject === "all" ? (data.projects[0]?.id || "") : fProject}), "primary") : null),
+    board);
+}
+
+function openForm(coll, fields, row){
+  const isNew = !row.id, inputs = {};
+  const form = el("form");
+  form.append(el("h2", null, (isNew ? "Thêm " : "Cập nhật ") + ({projects:"dự án",articles:"hạng mục",tasks:"công việc",prompts:"tài liệu"}[coll])));
+  for (const f of fields){
+    let c;
+    if (f.opts){
+      c = el("select");
+      for (const o of f.opts){
+        const [val, text] = Array.isArray(o) ? o : [o, o || "Chưa xác định"];
+        c.append(el("option", {value:val}, text));
+      }
+    } else if (f.area || f.tall) c = el("textarea", {class: f.tall ? "tall" : false, required: f.req ? "" : false});
+    else c = el("input", {type: f.date ? "date" : "text", placeholder:f.ph || false, required:f.req ? "" : false});
+    c.value = row[f.k] || (f.opts ? c.options[0].value : "");
+    inputs[f.k] = c;
+    form.append(el("label", null, f.l, c));
+  }
+  const msg = el("p", {class:"err"});
+  const ok = el("button", {type:"submit", class:"primary"}, "Lưu");
+  const bar = el("div", {class:"row between"});
+  if (!isNew){
+    const del = btn("Xoá", async () => { await removeDoc(coll, row.id); $("dlg").close(); }, "danger small");
+    bar.append(del);
+  } else bar.append(el("span"));
+  bar.append(el("div", {class:"row"}, btn("Huỷ", () => $("dlg").close()), ok));
+  form.append(msg, bar);
+  form.addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const body = {};
+    for (const f of fields) body[f.k] = inputs[f.k].value.trim();
+    if (coll === "articles" || coll === "prompts") body.project = row.project;
+    ok.disabled = true;
+    try { await save(coll, row.id || uid(), body, !isNew); $("dlg").close(); }
+    catch (e){ ok.disabled = false; msg.textContent = e.message; }
+  });
+  const d = $("dlg"); d.replaceChildren(form); if (!d.open) d.showModal();
+}
+
+$("btnRefresh").addEventListener("click", loadBoard);
+$("btnAuth").addEventListener("click", () => {
+  const inp = el("input", {type:"password", placeholder:"Dán GitHub Personal Access Token (quyền gist) nếu muốn sửa trực tiếp trên web", value: ghToken});
+  const form = el("form", {onsubmit: ev => {
+    ev.preventDefault();
+    ghToken = inp.value.trim();
+    if (ghToken) localStorage.setItem("agy_board_token", ghToken);
+    else localStorage.removeItem("agy_board_token");
+    canWrite = Boolean(ghToken && gistId);
+    $("dlg").close();
+    loadBoard();
+  }},
+    el("h2", null, "Quyền chỉnh sửa trực tiếp trên Web"),
+    el("p", {class:"muted"}, "Mặc định mọi người có link đều xem được trực tiếp không cần đăng nhập. Nếu Sếp muốn bấm Duyệt / kéo thẻ ngay trên điện thoại, nhập GitHub Token (scope gist) một lần duy nhất vào trình duyệt này."),
+    el("label", null, "GitHub Token (lưu cục bộ trên trình duyệt của Sếp)", inp),
+    el("div", {class:"row between"},
+      btn("Tắt quyền sửa", () => { inp.value = ""; }, "danger small"),
+      el("div", {class:"row"}, btn("Đóng", () => $("dlg").close()), el("button", {type:"submit", class:"primary"}, "Áp dụng")))
+  );
+  const d = $("dlg"); d.replaceChildren(form); d.showModal();
+});
+
+window.addEventListener("hashchange", () => { readHash(); render(); });
+readHash();
+loadBoard();
+setInterval(loadBoard, 30000);
+</script>
+</body>
+</html>
