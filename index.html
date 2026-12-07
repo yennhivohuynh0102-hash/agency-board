@@ -22,9 +22,10 @@
   --accent:#52c1b8;--accent-fg:#06201e;--accent-soft:#173a38;
   --warn:#f0bd62;--warn-soft:#3a2d12;--bad:#f09393;--bad-soft:#3d1d1d;color-scheme:dark}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 var(--font);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}h3{font-size:14px;margin:0}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}h3{font-size:14.5px;margin:0}
 p{margin:0}
 .muted{color:var(--muted)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -38,12 +39,15 @@ button:disabled{opacity:.45;cursor:default}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);white-space:nowrap;padding:8px 14px}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0;scroll-margin-top:16px}
 .todo{border:2px solid var(--warn);background:var(--warn-soft)}
 .todo h2{color:var(--warn)}
-.todo ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.todo li{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;background:var(--panel);padding:8px 12px;border-radius:8px;border:1px solid var(--line)}
-.link{padding:0;border:0;background:none;color:var(--accent);text-align:left;text-decoration:underline}
+.todo ul{list-style:none;margin:10px 0 0;padding:0 4px 0 0;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto}
+.todo li{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:var(--panel);padding:9px 12px;border-radius:8px;border:1px solid var(--line);transition:border-color .15s,background .15s}
+.todo li:hover{border-color:var(--accent)}
+.todo-main{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;flex:1;min-width:220px}
+.link{padding:0;border:0;background:none;color:var(--accent);text-align:left;text-decoration:underline;cursor:pointer;font-weight:600}
+.link:hover{opacity:.85}
 .cols{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 .list,.detail,.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
@@ -57,7 +61,8 @@ dl{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px 16px;margin:14
 dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:520px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:8px}}
 a{color:var(--accent)}
-.block{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.block{border-top:1px solid var(--line);padding:14px 12px 6px;margin-top:14px;display:flex;flex-direction:column;gap:8px;border-radius:8px;scroll-margin-top:20px;transition:background .3s,outline-color .3s}
+.block.flash,.panel.flash{outline:2px solid var(--accent);background:var(--accent-soft)}
 .track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 .track span{height:6px;border-radius:3px;background:var(--line)}
 .track span.on{background:var(--accent)}
@@ -66,23 +71,37 @@ table{border-collapse:collapse;width:100%;min-width:520px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:600}
 td.num{font-variant-numeric:tabular-nums}
-pre{margin:0;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+pre{margin:0;max-height:62vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
 .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
 @media (max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
 .col{background:var(--accent-soft);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:140px;min-width:0}
 .col.over{outline:2px dashed var(--accent)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.04);scroll-margin-top:20px}
+.card.flash{outline:2px solid var(--accent)}
 .card[draggable="true"]{cursor:grab}
 .filters{display:flex;gap:10px;flex-wrap:wrap}
 .filters select{width:auto;max-width:100%}
-dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(640px,calc(100vw - 32px));max-height:88vh}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(640px,calc(100vw - 32px));max-height:90vh;overflow:auto}
+dialog.wide{width:min(920px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.55)}
 form{display:flex;flex-direction:column;gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-weight:600}
 input,select,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}
 textarea{resize:vertical;min-height:64px}
 textarea.tall{min-height:240px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
 .err{color:var(--bad);font-weight:500}
+.article-preview{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 26px;font-size:15px;line-height:1.68}
+.article-preview .meta-bar{font-size:12.5px;color:var(--muted);background:var(--bg);padding:8px 12px;border-radius:6px;margin-bottom:14px;border:1px solid var(--line)}
+.article-preview h1{font-size:23px;line-height:1.3;margin:0 0 14px;color:var(--fg)}
+.article-preview h2{font-size:18px;line-height:1.35;margin:22px 0 8px;color:var(--accent)}
+.article-preview h3{font-size:15.5px;margin:16px 0 6px}
+.article-preview p{margin:0 0 12px}
+.article-preview blockquote{margin:0 0 18px;padding:12px 16px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0}
+.article-preview blockquote p{margin:0}
+.article-preview ul,.article-preview ol{margin:0 0 14px;padding-left:22px}
+.article-preview li{margin-bottom:6px}
+.article-preview table{margin:10px 0 16px;border:1px solid var(--line);font-size:13.5px}
+.article-preview th{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -150,21 +169,35 @@ const gistId = params.get("k") || localStorage.getItem("agy_board_gist") || "";
 if (params.get("k")) localStorage.setItem("agy_board_gist", params.get("k"));
 let ghToken = localStorage.getItem("agy_board_token") || "";
 let canWrite = Boolean(ghToken && gistId);
-let ready = false, tab = "cong-viec", current = "", sub = "ho-so", fProject = "all", fOwner = "all";
+let ready = false, tab = "cong-viec", current = "", sub = "ho-so", fProject = "all", fOwner = "all", todoCollapsed = false;
 const openPrompts = new Set();
+const rawModePrompts = new Set();
 
 function readHash(){
-  const h = location.hash.slice(1);
-  if (h === "cong-viec") tab = "cong-viec";
-  else if (h.startsWith("du-an")){ tab = "du-an"; if (h.length > 6) current = h.slice(6); }
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) return;
+  if (h === "cong-viec"){ tab = "cong-viec"; return; }
+  if (h.startsWith("du-an")){
+    tab = "du-an";
+    const rest = h.slice(6);
+    if (rest){
+      const parts = rest.split(":");
+      if (parts[0]) current = parts[0];
+      if (parts[1]) sub = parts[1];
+      if (parts[2]){ openPrompts.add(parts[2]); setTimeout(() => focusEl("doc-" + parts[2]), 80); }
+    }
+  }
 }
 function writeHash(){
-  try { history.replaceState(null, "", location.pathname + location.search + "#" + (tab === "cong-viec" ? tab : tab + (current ? "-" + current : ""))); } catch (e) {}
+  try {
+    const suffix = tab === "cong-viec" ? tab : ("du-an" + (current ? "-" + current : "") + (sub ? ":" + sub : ""));
+    history.replaceState(null, "", location.pathname + location.search + "#" + suffix);
+  } catch (e) {}
 }
 function el(tag, attrs, ...kids){
   const n = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs || {})){
-    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    if (k.startsWith("on") && typeof v === "function") n.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) n.setAttribute(k, v);
   }
   for (const c of kids) if (c != null && c !== false) n.append(c);
@@ -174,8 +207,19 @@ const btn = (text, fn, cls) => el("button", {type:"button", class:cls || false, 
 const pill = (t, c) => el("span", {class:"pill" + (c ? " " + c : "")}, t);
 const missing = p => PF.filter(f => f.must && !String(p[f.k] || "").trim()).map(f => f.l);
 const pname = id => (data.projects.find(p => p.id === id) || {}).name || "Chung";
+const psite = id => String((data.projects.find(p => p.id === id) || {}).website || "").replace(/\/+$/, "");
 const today = () => new Date().toLocaleDateString("sv-SE");
 const uid = () => Math.random().toString(36).slice(2, 10);
+
+function focusEl(domId){
+  requestAnimationFrame(() => {
+    const target = document.getElementById(domId);
+    if (!target) return;
+    target.scrollIntoView({behavior:"smooth", block:"start"});
+    target.classList.add("flash");
+    setTimeout(() => target.classList.remove("flash"), 2200);
+  });
+}
 
 function fail(text){ $("notice").textContent = text; $("notice").hidden = !text; }
 
@@ -255,7 +299,131 @@ const taskFields = () => [
   {k:"note",l:"Chi tiết / Kết quả / Cổng",area:1}
 ];
 
-function go(t, id, s){ tab = t; if (id) current = id; if (s) sub = s; writeHash(); render(); }
+function go(t, id, s, scrollId){
+  tab = t;
+  if (id) current = id;
+  if (s) sub = s;
+  writeHash();
+  render();
+  if (scrollId) focusEl(scrollId);
+}
+
+// Safe HTML sanitizer for sample article previews
+function renderArticleElement(rawContent, projectId){
+  const splitMarker = "=== METADATA & ẢNH MINH HỌA ===";
+  let htmlPart = rawContent.replace(/^=== BẢN NHÁP HTML ===\s*/i, "");
+  let metaPart = "";
+  const idx = htmlPart.indexOf(splitMarker);
+  if (idx >= 0){
+    metaPart = htmlPart.slice(idx + splitMarker.length).trim();
+    htmlPart = htmlPart.slice(0, idx).trim();
+  }
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlPart, "text/html");
+  const titleEl = doc.querySelector("title");
+  const titleText = titleEl ? titleEl.textContent.trim() : "";
+  if (titleEl) titleEl.remove();
+
+  const allowed = new Set(["H1","H2","H3","P","BLOCKQUOTE","UL","OL","LI","STRONG","B","EM","TABLE","THEAD","TBODY","TR","TH","TD","A"]);
+  const base = psite(projectId) || "https://crusheenns.net";
+
+  function cleanNode(node){
+    if (node.nodeType === Node.TEXT_NODE) return document.createTextNode(node.textContent);
+    if (node.nodeType !== Node.ELEMENT_NODE) return null;
+    const tag = node.tagName.toUpperCase();
+    if (!allowed.has(tag)){
+      const frag = document.createDocumentFragment();
+      for (const ch of node.childNodes){ const c = cleanNode(ch); if (c) frag.append(c); }
+      return frag;
+    }
+    const out = document.createElement(tag.toLowerCase());
+    if (tag === "A"){
+      let href = node.getAttribute("href") || "#";
+      if (href.startsWith("/")) href = base + href;
+      if (/^https?:\/\//i.test(href)){
+        out.setAttribute("href", href);
+        out.setAttribute("target", "_blank");
+        out.setAttribute("rel", "noopener noreferrer");
+      }
+    }
+    for (const ch of node.childNodes){ const c = cleanNode(ch); if (c) out.append(c); }
+    return out;
+  }
+
+  const box = el("div", {class:"article-preview"});
+  if (titleText) box.append(el("div", {class:"meta-bar"}, el("strong", null, "SEO <title>: "), titleText));
+  for (const ch of doc.body.childNodes){ const c = cleanNode(ch); if (c) box.append(c); }
+  if (metaPart){
+    box.append(
+      el("h3", {style:"margin-top:22px;border-top:1px solid var(--line);padding-top:14px"}, "Metadata, Ảnh thật & Nguồn đối chiếu (-meta.md)"),
+      el("pre", null, metaPart)
+    );
+  }
+  return box;
+}
+
+function renderContentBody(r){
+  const c = r.content || "";
+  const isSampleHtml = c.includes("=== BẢN NHÁP HTML ===") || /^\s*<title>/i.test(c);
+  if (isSampleHtml && !rawModePrompts.has(r.id)){
+    return renderArticleElement(c, r.project);
+  }
+  return el("pre", {tabindex:"0"}, c);
+}
+
+function openReaderModal(r){
+  const c = r.content || "";
+  const isSampleHtml = c.includes("=== BẢN NHÁP HTML ===") || /^\s*<title>/i.test(c);
+  let showRaw = false;
+  const bodySlot = el("div");
+  const paintBody = () => {
+    bodySlot.replaceChildren(isSampleHtml && !showRaw ? renderArticleElement(c, r.project) : el("pre", {tabindex:"0"}, c));
+  };
+  paintBody();
+
+  const toggleBtn = isSampleHtml ? btn("Xem mã HTML gốc", () => {
+    showRaw = !showRaw;
+    toggleBtn.textContent = showRaw ? "Xem dạng Bài Đọc đẹp" : "Xem mã HTML gốc";
+    paintBody();
+  }, "small") : null;
+
+  const jumpBtn = r.kind === "Bảng Silo SEO"
+    ? btn("→ Mở Bảng Silo & Từ khoá (25 dòng)", () => { $("dlg").close(); go("du-an", r.project, "tu-khoa", "silo-panel"); }, "small primary")
+    : btn("↓ Xem tại trang bên dưới", () => { $("dlg").close(); openPrompts.add(r.id); go("du-an", r.project, "prompt", "doc-" + r.id); }, "small");
+
+  const d = $("dlg");
+  d.className = "wide";
+  d.replaceChildren(
+    el("div", {class:"stack"},
+      el("div", {class:"row between"},
+        el("div", {class:"row"}, pill(r.kind || "Tài liệu"), pill(r.status || "Chờ duyệt", r.status === "Đã duyệt" ? "" : "warn")),
+        btn("✕ Đóng", () => { d.className = ""; d.close(); }, "small")),
+      el("h2", null, r.name),
+      r.comment ? el("p", {class:"muted"}, r.comment) : null,
+      r.path ? el("p", {class:"muted"}, "File trong workspace: " + r.path) : null,
+      el("div", {class:"row"}, toggleBtn, jumpBtn),
+      bodySlot
+    )
+  );
+  if (!d.open) d.showModal();
+}
+
+function openPromptItem(r){
+  if (r.kind === "Bảng Silo SEO"){
+    go("du-an", r.project, "tu-khoa", "silo-panel");
+    return;
+  }
+  openReaderModal(r);
+}
+
+function openBossTask(t){
+  const proj = t.project || (data.projects[0] && data.projects[0].id) || "";
+  if (/silo|từ khoá|tu khoa/i.test(t.title) && proj){
+    go("du-an", proj, "tu-khoa", "silo-panel");
+  } else {
+    go("cong-viec", proj, null, "task-" + t.id);
+  }
+}
 
 function render(){
   if (!ready) return;
@@ -275,15 +443,25 @@ function render(){
   const todo = $("todo");
   todo.hidden = !(waiting.length + boss.length);
   todo.replaceChildren(
-    el("h2", null, "⚡ Cần Sếp duyệt / cung cấp (" + (waiting.length + boss.length) + ")"),
-    el("ul", null,
-      ...waiting.map(r => el("li", null,
-        pill("Chờ duyệt", "warn"),
-        btn(pname(r.project) + " — " + r.name, () => { openPrompts.add(r.id); go("du-an", r.project, "prompt"); }, "link"))),
+    el("div", {class:"row between"},
+      el("h2", null, "⚡ Cần Sếp duyệt / cung cấp (" + (waiting.length + boss.length) + ") — Bấm vào từng mục để mở xem ngay"),
+      btn(todoCollapsed ? "Mở danh sách (" + (waiting.length + boss.length) + ")" : "Thu gọn", () => { todoCollapsed = !todoCollapsed; render(); }, "small")),
+    todoCollapsed ? null : el("ul", null,
       ...boss.map(t => el("li", null,
-        pill("Việc của Sếp", "warn"),
-        el("strong", null, "[" + pname(t.project) + "] " + t.title),
-        t.note ? el("span", {class:"muted"}, "— " + t.note) : null))));
+        el("div", {class:"todo-main"},
+          pill("Việc của Sếp", "warn"),
+          btn("[" + pname(t.project) + "] " + t.title, () => openBossTask(t), "link"),
+          t.note ? el("span", {class:"muted"}, "— " + t.note) : null),
+        btn("Mở Bảng Silo →", () => openBossTask(t), "small primary"))),
+      ...waiting.map(r => el("li", null,
+        el("div", {class:"todo-main"},
+          pill(r.kind === "Bảng Silo SEO" ? "Bảng Silo" : /^\[BÀI MẪU/.test(r.name) ? "Bài mẫu" : "Prompt", "warn"),
+          btn(pname(r.project) + " — " + r.name, () => openPromptItem(r), "link")),
+        el("div", {class:"row"},
+          r.kind === "Bảng Silo SEO"
+            ? btn("Mở Bảng Silo →", () => go("du-an", r.project, "tu-khoa", "silo-panel"), "small primary")
+            : btn("Đọc ngay", () => openReaderModal(r), "small primary"),
+          btn("Tới mục dưới ↓", () => { openPrompts.add(r.id); go("du-an", r.project, "prompt", "doc-" + r.id); }, "small"))))));
 
   $("view").replaceChildren(tab === "cong-viec" ? boardView() : projectsView());
 }
@@ -306,14 +484,14 @@ function projectsView(){
     const mine = n => data[n].filter(x => x.project === p.id);
     const subs = [
       ["ho-so","Hồ sơ khách"],
-      ["bai-viet","Hạng mục / Tiến độ (" + mine("articles").length + ")"],
-      ["prompt","Kế hoạch & Prompt (" + mine("prompts").length + ")"],
-      ["tu-khoa","Silo & Từ khoá (" + kw.length + ")"]
+      ["tu-khoa","Silo & Từ khoá (" + kw.length + ")"],
+      ["prompt","Kế hoạch, Prompt & Bài mẫu (" + mine("prompts").length + ")"],
+      ["bai-viet","Hạng mục / Tiến độ (" + mine("articles").length + ")"]
     ];
     detail.append(
       el("div", {class:"row"}, el("h2", null, p.name || p.id), p.status ? pill(p.status, /^Chờ/.test(p.status) ? "warn" : "") : null),
       el("div", {class:"tabs", role:"tablist"}, ...subs.map(([k, text]) =>
-        el("button", {type:"button", role:"tab", "aria-selected": String(sub === k), onclick:() => { sub = k; render(); }}, text))),
+        el("button", {type:"button", role:"tab", "aria-selected": String(sub === k), onclick:() => { sub = k; writeHash(); render(); }}, text))),
       sub === "tu-khoa" ? keywordView(p, kw) : sub === "prompt" ? promptView(p, mine("prompts")) : sub === "bai-viet" ? articleView(p, mine("articles")) : infoView(p));
   }
   return el("div", {class:"cols"}, list, detail);
@@ -333,48 +511,58 @@ function infoView(p){
     canWrite ? btn("Sửa thông tin", () => openForm("projects", PF, p), "small") : null), dl);
 }
 
-const KW_COLS = [["k","Trang / Từ khoá chính"],["sub","Biến thể / Nhóm"],["url","URL đích"],["volume","Loại (Page/Post)"],["intent","Intent / Vai trò"],["code","Ghi chú"]];
-function kwCell(c, r){
+const KW_COLS = [["k","Trang / Từ khoá chính"],["sub","Biến thể / Từ khoá phụ"],["url","URL đích"],["volume","Loại & Nhóm Category"],["intent","Bộ Prompt & Đích CTA"],["code","Trạng thái"]];
+function kwCell(c, r, p){
   const v = r[c[0]];
   if (!v) return "—";
   if (c[0] === "sub") return el("div", {class:"row"}, ...String(v).split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => pill(s)));
-  if (c[0] === "url") return /^https?:\/\//.test(v) ? el("a", {href:v, target:"_blank", rel:"noopener noreferrer"}, v.replace(/^https?:\/\/(www\.)?/, "")) : String(v);
+  if (c[0] === "url"){
+    if (/^https?:\/\//.test(v)) return el("a", {href:v, target:"_blank", rel:"noopener noreferrer"}, v.replace(/^https?:\/\/(www\.)?/, ""));
+    return el("code", null, String(v));
+  }
   return v;
 }
 function keywordView(p, items){
-  return el("section", {class:"panel"},
-    el("div", {class:"row between"}, el("h3", null, "Bảng Silo URL & Từ khoá"),
+  return el("section", {class:"panel", id:"silo-panel"},
+    el("div", {class:"row between"}, el("h3", null, "Bảng Silo URL & Từ khoá (" + items.length + " dòng)"),
       items.length ? btn("Chép bảng", async () => {
         const text = items.map(r => KW_COLS.map(c => r[c[0]] || "").join("\t")).join("\n");
         try { await navigator.clipboard.writeText(text); } catch (e){}
       }, "small") : null),
     items.length ? el("div", {class:"scroll"}, el("table", null,
       el("thead", null, el("tr", null, ...KW_COLS.map(c => el("th", null, c[1])))),
-      el("tbody", null, ...items.map(r => el("tr", null, ...KW_COLS.map(c => el("td", null, kwCell(c, r))))))))
+      el("tbody", null, ...items.map(r => el("tr", null, ...KW_COLS.map(c => el("td", null, kwCell(c, r, p))))))))
     : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."));
 }
 
 function promptView(p, rows){
-  return el("section", {class:"panel"},
-    el("div", {class:"row between"}, el("h3", null, "Kế hoạch & Prompt"),
+  return el("section", {class:"panel", id:"prompts-panel"},
+    el("div", {class:"row between"}, el("h3", null, "Kế hoạch, 3 Bộ Prompt Chủ đề & 6 Bài mẫu Pilot"),
       canWrite ? btn("+ Thêm", () => openForm("prompts", RF, {project:p.id, status:"Chờ duyệt"}), "small") : null),
     rows.length ? null : el("p", {class:"muted", style:"margin-top:8px"}, "Chưa có kế hoạch/prompt nào được đăng lên."),
     ...rows.map(r => {
       const isOpen = openPrompts.has(r.id);
+      const isSampleHtml = (r.content || "").includes("=== BẢN NHÁP HTML ===") || /^\s*<title>/i.test(r.content || "");
       let armed = false;
       const approve = btn("Duyệt", () => {
         if (!armed){ armed = true; approve.textContent = "Bấm lần nữa để duyệt"; return; }
         quick(approve, "prompts", r.id, {status:"Đã duyệt"});
       }, "small primary");
-      return el("div", {class:"block"},
+      return el("div", {class:"block", id:"doc-" + r.id},
         el("div", {class:"row"}, el("h3", null, r.name), pill(r.kind || "Tài liệu"),
           pill(r.status || "Chờ duyệt", r.status === "Đã duyệt" ? "" : r.status === "Cần sửa" ? "bad" : "warn")),
-        r.comment ? el("p", null, "Góp ý Sếp: " + r.comment) : null,
+        r.comment ? el("p", {class:"muted"}, r.comment) : null,
         r.path ? el("p", {class:"muted"}, "File: " + r.path) : null,
         el("div", {class:"row"},
-          btn(isOpen ? "Thu gọn" : "Xem nội dung", () => { isOpen ? openPrompts.delete(r.id) : openPrompts.add(r.id); render(); }, "small"),
+          btn("Đọc cửa sổ lớn", () => openReaderModal(r), "small primary"),
+          btn(isOpen ? "Thu gọn tại chỗ" : "Mở xem tại chỗ", () => { isOpen ? openPrompts.delete(r.id) : openPrompts.add(r.id); render(); }, "small"),
+          isOpen && isSampleHtml ? btn(rawModePrompts.has(r.id) ? "Xem dạng Bài Đọc đẹp" : "Xem mã HTML gốc", () => {
+            rawModePrompts.has(r.id) ? rawModePrompts.delete(r.id) : rawModePrompts.add(r.id);
+            render();
+          }, "small") : null,
+          r.kind === "Bảng Silo SEO" ? btn("→ Xem Bảng Silo 25 dòng", () => go("du-an", p.id, "tu-khoa", "silo-panel"), "small") : null,
           canWrite && r.status !== "Đã duyệt" ? approve : null),
-        isOpen ? el("pre", {tabindex:"0"}, r.content || "") : null);
+        isOpen ? renderContentBody(r) : null);
     }));
 }
 
@@ -385,8 +573,12 @@ function articleView(p, rows){
     rows.length ? null : el("p", {class:"muted", style:"margin-top:8px"}, "Chưa có hạng mục chi tiết."),
     ...rows.map(a => {
       const i = Math.max(0, STAGES.findIndex(s => s[0] === a.stage));
+      const linkedSample = data.prompts.find(r => r.code === a.code);
       return el("div", {class:"block"},
-        el("div", {class:"row between"}, el("h3", null, a.title), canWrite ? btn("Cập nhật", () => openForm("articles", AF, a), "small") : null),
+        el("div", {class:"row between"}, el("h3", null, a.title),
+          el("div", {class:"row"},
+            linkedSample ? btn("Đọc bài mẫu", () => openReaderModal(linkedSample), "small primary") : null,
+            canWrite ? btn("Cập nhật", () => openForm("articles", AF, a), "small") : null)),
         el("div", {class:"track"}, ...STAGES.map((s, j) => el("span", {class: j <= i ? "on" : "", title:s[1]}))),
         el("p", null, pill("Bước " + (i+1) + "/8: " + STAGES[i][1]), " ", el("span", {class:"muted"}, [a.code, a.keyword].filter(Boolean).join(" · "))),
         a.notes ? el("p", {class:"muted"}, a.notes) : null,
@@ -410,13 +602,16 @@ function boardView(){
       ...cards.map(t => {
         const move = (to, text) => { const b = btn(text, () => quick(b, "tasks", t.id, {column:to}), "small"); return b; };
         const late = t.due && key !== "xong" && t.due < today();
-        return el("article", {class:"card"},
+        return el("article", {class:"card", id:"task-" + t.id},
           el("strong", null, t.title),
           el("div", {class:"row"},
             pill(t.owner || "Chưa giao", t.owner === "Sếp" ? "warn" : ""),
             pill(pname(t.project)),
             t.due ? pill((late ? "Trễ " : "Hạn ") + t.due.split("-").reverse().join("/"), late ? "bad" : "") : null),
           t.note ? el("p", {class:"muted"}, t.note) : null,
+          t.owner === "Sếp" ? el("div", {class:"row"},
+            btn("Mở Bảng Silo & Từ khoá →", () => go("du-an", t.project, "tu-khoa", "silo-panel"), "small primary"),
+            btn("Xem 3 Bộ Prompt & 6 Bài mẫu →", () => go("du-an", t.project, "prompt", "prompts-panel"), "small")) : null,
           canWrite ? el("div", {class:"row"},
             ci > 0 ? move(COLUMNS[ci-1][0], "← " + COLUMNS[ci-1][1]) : null,
             ci < 2 ? move(COLUMNS[ci+1][0], COLUMNS[ci+1][1] + " →") : null,
@@ -468,7 +663,7 @@ function openForm(coll, fields, row){
     try { await save(coll, row.id || uid(), body, !isNew); $("dlg").close(); }
     catch (e){ ok.disabled = false; msg.textContent = e.message; }
   });
-  const d = $("dlg"); d.replaceChildren(form); if (!d.open) d.showModal();
+  const d = $("dlg"); d.className = ""; d.replaceChildren(form); if (!d.open) d.showModal();
 }
 
 $("btnRefresh").addEventListener("click", loadBoard);
@@ -490,7 +685,7 @@ $("btnAuth").addEventListener("click", () => {
       btn("Tắt quyền sửa", () => { inp.value = ""; }, "danger small"),
       el("div", {class:"row"}, btn("Đóng", () => $("dlg").close()), el("button", {type:"submit", class:"primary"}, "Áp dụng")))
   );
-  const d = $("dlg"); d.replaceChildren(form); d.showModal();
+  const d = $("dlg"); d.className = ""; d.replaceChildren(form); d.showModal();
 });
 
 window.addEventListener("hashchange", () => { readHash(); render(); });
