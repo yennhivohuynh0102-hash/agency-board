@@ -57,6 +57,16 @@ button:disabled{opacity:.45;cursor:default}
 .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 9px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
 .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.neutral{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.kw-toolbar{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.kw-chips{display:flex;gap:6px;flex-wrap:wrap}
+.kw-chip{font-size:12.5px;padding:5px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--muted);cursor:pointer;font-weight:600}
+.kw-chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.kw-controls{display:grid;grid-template-columns:minmax(200px,1.5fr) repeat(2,minmax(150px,1fr)) auto;gap:8px;align-items:center}
+@media (max-width:760px){.kw-controls{grid-template-columns:minmax(0,1fr)}}
+.kw-sub-list{display:flex;gap:5px;flex-wrap:wrap;max-width:340px}
+.kw-url-plan{font-size:12px;color:var(--muted);display:block;margin-top:4px;word-break:break-all}
+.kw-live-link{display:inline-block;margin-top:4px;font-weight:600;font-size:12.5px;word-break:break-all}
 dl{display:grid;grid-template-columns:160px minmax(0,1fr);gap:8px 16px;margin:14px 0 0}
 dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:520px){dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:8px}}
@@ -387,8 +397,8 @@ function openReaderModal(r){
     paintBody();
   }, "small") : null;
 
-  const jumpBtn = r.kind === "Bảng Silo SEO"
-    ? btn("→ Mở Bảng Silo & Từ khoá (25 dòng)", () => { $("dlg").close(); go("du-an", r.project, "tu-khoa", "silo-panel"); }, "small primary")
+  const jumpBtn = (r.kind === "Bảng Silo SEO" || /silo|kpi|goldmine/i.test(r.code || ""))
+    ? btn("→ Mở Bảng Silo & Từ khoá", () => { $("dlg").close(); go("du-an", r.project, "tu-khoa", "silo-panel"); }, "small primary")
     : btn("↓ Xem tại trang bên dưới", () => { $("dlg").close(); openPrompts.add(r.id); go("du-an", r.project, "prompt", "doc-" + r.id); }, "small");
 
   const d = $("dlg");
@@ -511,28 +521,236 @@ function infoView(p){
     canWrite ? btn("Sửa thông tin", () => openForm("projects", PF, p), "small") : null), dl);
 }
 
-const KW_COLS = [["k","Trang / Từ khoá chính"],["sub","Biến thể / Từ khoá phụ"],["url","URL đích"],["volume","Loại & Nhóm Category"],["intent","Bộ Prompt & Đích CTA"],["code","Trạng thái"]];
-function kwCell(c, r, p){
-  const v = r[c[0]];
-  if (!v) return "—";
-  if (c[0] === "sub") return el("div", {class:"row"}, ...String(v).split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => pill(s)));
-  if (c[0] === "url"){
-    if (/^https?:\/\//.test(v)) return el("a", {href:v, target:"_blank", rel:"noopener noreferrer"}, v.replace(/^https?:\/\/(www\.)?/, ""));
-    return el("code", null, String(v));
+const kwFilterState = {status:"all", cat:"all", pillar:"all", q:""};
+const expandedKwSubs = new Set();
+
+function deriveKwMeta(r){
+  const code = String(r.code || "");
+  const k = String(r.k || "");
+  const url = String(r.liveUrl || r.url || "").trim();
+  const isPage = /^\[PAGE\s/i.test(k) || /^\[(KIẾN TRÚC|NHÓM NEWS CŨ)/i.test(k);
+  const isLive = Boolean(r.isLive) || /ĐÃ DEPLOY LIVE|ĐÃ BẬT|Roll No\.|Đích chuyển đổi|160 học sinh|Chống ăn thịt|Kết nối tự nhiên|Liên kết nội bộ|Bảo toàn 100%/i.test(code) || (isPage && !/Chờ Sếp/i.test(code));
+
+  let check = r.check || "";
+  if (!check){
+    if (/Đã duyệt/i.test(code)) check = "Đã duyệt";
+    else if (/Cần sửa/i.test(code)) check = "Cần sửa";
+    else check = "Chờ Check";
   }
-  return v;
+
+  let cat = r.cat || "";
+  if (!cat){
+    if (/^\[PAGE\s/i.test(k)) cat = "page";
+    else if (/\/admissions\//i.test(url)) cat = "admissions";
+    else if (/\/parents\//i.test(url)) cat = "parents";
+    else if (/\/school-life\//i.test(url)) cat = "school-life";
+    else if (/\/school-news\//i.test(url)) cat = "school-news";
+    else cat = "other";
+  }
+
+  const intentStr = String(r.intent || "") + " " + code + " " + k;
+  let pillar = r.pillar || "";
+  if (!pillar){
+    if (/Pillar 1/i.test(intentStr)) pillar = "P1";
+    else if (/Pillar 2/i.test(intentStr)) pillar = "P2";
+    else if (/Pillar 3/i.test(intentStr)) pillar = "P3";
+    else if (/Pillar 4/i.test(intentStr)) pillar = "P4";
+    else pillar = "Page";
+  }
+  let tier = r.tier || "";
+  if (!tier){
+    if (/Tier 1|MỎ VÀNG|BÀI MẪU/i.test(intentStr)) tier = "T1";
+    else if (/Tier 3/i.test(intentStr)) tier = "T3";
+    else if (!isPage) tier = "T2";
+  }
+  const fullUrl = url.startsWith("/") ? ("https://crusheenns.net" + url) : url;
+  const shortPlan = fullUrl.replace(/^https?:\/\/(www\.)?crusheenns\.net/i, "") || "/";
+  return {isLive, check, cat, pillar, tier, fullUrl, shortPlan, isPage};
 }
+
 function keywordView(p, items){
+  const enriched = items.map((r, idx) => ({r, idx, m: deriveKwMeta(r)}));
+  const counts = {
+    all: enriched.length,
+    cho_check: enriched.filter(x => x.m.check === "Chờ Check").length,
+    da_duyet: enriched.filter(x => x.m.check === "Đã duyệt").length,
+    da_dang: enriched.filter(x => x.m.isLive).length,
+    hang_doi: enriched.filter(x => !x.m.isLive).length
+  };
+
+  const tableHost = el("div", {class:"scroll"});
+  const countLabel = el("span", {class:"muted", style:"font-size:13px"});
+
+  function getFiltered(){
+    const q = kwFilterState.q.trim().toLowerCase();
+    return enriched.filter(({r, m}) => {
+      if (kwFilterState.status === "cho_check" && m.check !== "Chờ Check") return false;
+      if (kwFilterState.status === "da_duyet" && m.check !== "Đã duyệt") return false;
+      if (kwFilterState.status === "can_sua" && m.check !== "Cần sửa") return false;
+      if (kwFilterState.status === "da_dang" && !m.isLive) return false;
+      if (kwFilterState.status === "hang_doi" && m.isLive) return false;
+      if (kwFilterState.cat !== "all" && m.cat !== kwFilterState.cat) return false;
+      if (kwFilterState.pillar !== "all"){
+        if (kwFilterState.pillar.startsWith("T") && m.tier !== kwFilterState.pillar) return false;
+        if (kwFilterState.pillar.startsWith("P") && m.pillar !== kwFilterState.pillar) return false;
+      }
+      if (q){
+        const hay = [r.k, r.sub, r.url, r.volume, r.intent, r.code, m.check].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderSubPills(r, idx){
+    const arr = String(r.sub || "").split(/[,;]/).map(s => s.trim()).filter(Boolean);
+    if (!arr.length) return el("span", {class:"muted"}, "—");
+    const key = p.id + ":" + idx;
+    const expanded = expandedKwSubs.has(key);
+    const shown = expanded ? arr : arr.slice(0, 6);
+    const box = el("div", {class:"kw-sub-list"}, ...shown.map(s => pill(s, "neutral")));
+    if (arr.length > 6){
+      box.append(btn(expanded ? "Thu gọn" : "+" + (arr.length - 6) + " từ phụ", () => {
+        expanded ? expandedKwSubs.delete(key) : expandedKwSubs.add(key);
+        paintTable();
+      }, "small"));
+    }
+    return box;
+  }
+
+  function toggleCheckRow(r, m){
+    if (!canWrite) return;
+    const order = ["Chờ Check", "Đã duyệt", "Cần sửa"];
+    const next = order[(order.indexOf(m.check) + 1) % order.length];
+    r.check = next;
+    save("Sếp cập nhật cột Chờ Check: " + next);
+    render();
+  }
+
+  function paintTable(){
+    const rows = getFiltered();
+    countLabel.textContent = "Đang hiển thị " + rows.length + " / " + items.length + " dòng";
+    if (!rows.length){
+      tableHost.replaceChildren(el("p", {class:"muted", style:"padding:12px 4px"}, "Không có dòng nào khớp bộ lọc hiện tại."));
+      return;
+    }
+    tableHost.replaceChildren(
+      el("table", null,
+        el("thead", null, el("tr", null,
+          el("th", {style:"width:42px"}, "#"),
+          el("th", {style:"min-width:240px"}, "Nhóm Chủ đề & Từ khoá chính (Vol · KD)"),
+          el("th", {style:"min-width:230px"}, "Từ khoá phụ / Biến thể"),
+          el("th", {style:"min-width:170px"}, "Silo & Pillar / Góc nội dung"),
+          el("th", {style:"width:135px"}, "Chờ Check"),
+          el("th", {style:"min-width:210px"}, "Trạng thái & Link Web")
+        )),
+        el("tbody", null, ...rows.map(({r, idx, m}) => {
+          const checkTone = m.check === "Đã duyệt" ? "" : m.check === "Cần sửa" ? "bad" : "warn";
+          const checkLabel = m.check === "Đã duyệt" ? "✅ Đã duyệt" : m.check === "Cần sửa" ? "✏️ Cần sửa" : "⏳ Chờ Check";
+          const checkNode = canWrite
+            ? el("button", {type:"button", class:"pill " + checkTone, style:"cursor:pointer;border:1px solid currentColor", title:"Bấm để đổi trạng thái Check", onclick:() => toggleCheckRow(r, m)}, checkLabel)
+            : pill(checkLabel, checkTone);
+
+          const pubCell = m.isLive
+            ? el("div", null,
+                pill("🟢 Đã đăng (noindex)", ""),
+                /^https?:\/\//i.test(m.fullUrl)
+                  ? el("a", {href:m.fullUrl, target:"_blank", rel:"noopener noreferrer", class:"kw-live-link"}, m.fullUrl.replace(/^https?:\/\/(www\.)?/, "") + " ↗")
+                  : null)
+            : el("div", null,
+                pill("🗂️ Hàng đợi", "neutral"),
+                el("code", {class:"kw-url-plan"}, "Dự kiến: " + m.shortPlan));
+
+          return el("tr", null,
+            el("td", {class:"num muted"}, String(idx + 1)),
+            el("td", null, el("strong", null, r.k || "—"), r.volume ? el("div", {class:"muted", style:"font-size:12px;margin-top:3px"}, r.volume) : null),
+            el("td", null, renderSubPills(r, idx)),
+            el("td", null, el("div", {style:"font-size:13px"}, r.intent || "—")),
+            el("td", null, checkNode),
+            el("td", null, pubCell)
+          );
+        }))
+      )
+    );
+  }
+
+  const chipDefs = [
+    ["all", "Tất cả (" + counts.all + ")"],
+    ["cho_check", "⏳ Chờ Check (" + counts.cho_check + ")"],
+    ["hang_doi", "🗂️ Hàng đợi chưa đăng (" + counts.hang_doi + ")"],
+    ["da_dang", "🟢 Đã đăng kèm link (" + counts.da_dang + ")"],
+    ["da_duyet", "✅ Đã duyệt (" + counts.da_duyet + ")"]
+  ];
+
+  const chipsWrap = el("div", {class:"kw-chips"});
+  function paintChips(){
+    chipsWrap.replaceChildren(...chipDefs.map(([val, lbl]) =>
+      el("button", {
+        type:"button",
+        class:"kw-chip" + (kwFilterState.status === val ? " active" : ""),
+        onclick:() => { kwFilterState.status = val; paintChips(); paintTable(); }
+      }, lbl)
+    ));
+  }
+
+  const searchInput = el("input", {
+    type:"search",
+    placeholder:"🔍 Tìm từ khoá chính, từ phụ, tiêu đề bài hoặc URL...",
+    value: kwFilterState.q,
+    oninput: e => { kwFilterState.q = e.target.value; paintTable(); }
+  });
+
+  const catSelect = el("select", {onchange: e => { kwFilterState.cat = e.target.value; paintTable(); }},
+    ...[
+      ["all", "Tất cả Silo Category"],
+      ["admissions", "Silo: /admissions/ (Nhập học)"],
+      ["parents", "Silo: /parents/ (Phụ huynh & Tâm lý)"],
+      ["school-life", "Silo: /school-life/ (Học tập, SESE & Trò chơi)"],
+      ["school-news", "Silo: /school-news/ (Dự án & Tin trường)"],
+      ["page", "Trang trụ cột & Công cụ (Pages)"]
+    ].map(([v, l]) => el("option", {value:v, selected: kwFilterState.cat === v ? "selected" : null}, l))
+  );
+
+  const pillarSelect = el("select", {onchange: e => { kwFilterState.pillar = e.target.value; paintTable(); }},
+    ...[
+      ["all", "Tất cả Pillar & Ưu tiên"],
+      ["P1", "Pillar 1: Learning & SESE"],
+      ["P2", "Pillar 2: Parenting & Child Growth"],
+      ["P3", "Pillar 3: Activities, Arts & Games"],
+      ["P4", "Pillar 4: Readiness & Admissions"],
+      ["T1", "★ Ưu tiên Tier 1 (Quick-Win)"],
+      ["T2", "Ưu tiên Tier 2 (Core)"],
+      ["T3", "Ưu tiên Tier 3 (Mở rộng)"]
+    ].map(([v, l]) => el("option", {value:v, selected: kwFilterState.pillar === v ? "selected" : null}, l))
+  );
+
+  const resetBtn = btn("Xoá lọc", () => {
+    kwFilterState.status = "all"; kwFilterState.cat = "all"; kwFilterState.pillar = "all"; kwFilterState.q = "";
+    searchInput.value = ""; catSelect.value = "all"; pillarSelect.value = "all";
+    paintChips(); paintTable();
+  }, "small");
+
+  paintChips();
+  paintTable();
+
   return el("section", {class:"panel", id:"silo-panel"},
-    el("div", {class:"row between"}, el("h3", null, "Bảng Silo URL & Từ khoá (" + items.length + " dòng)"),
-      items.length ? btn("Chép bảng", async () => {
-        const text = items.map(r => KW_COLS.map(c => r[c[0]] || "").join("\t")).join("\n");
-        try { await navigator.clipboard.writeText(text); } catch (e){}
+    el("div", {class:"row between"},
+      el("div", {class:"row"},
+        el("h3", null, "Bảng Silo URL & Nhóm Từ khoá (" + items.length + " mục)"),
+        countLabel),
+      items.length ? btn("Chép danh sách đang lọc", async () => {
+        const rows = getFiltered();
+        const header = ["#", "Nhóm chủ đề / KW chính", "KW phụ", "Silo & Pillar", "Chờ Check", "Trạng thái đăng", "URL"].join("\t");
+        const lines = rows.map(({r, idx, m}) => [
+          idx + 1, r.k || "", r.sub || "", r.intent || "", m.check, m.isLive ? "Đã đăng" : "Hàng đợi", m.fullUrl
+        ].join("\t"));
+        try { await navigator.clipboard.writeText([header, ...lines].join("\n")); } catch (e){}
       }, "small") : null),
-    items.length ? el("div", {class:"scroll"}, el("table", null,
-      el("thead", null, el("tr", null, ...KW_COLS.map(c => el("th", null, c[1])))),
-      el("tbody", null, ...items.map(r => el("tr", null, ...KW_COLS.map(c => el("td", null, kwCell(c, r, p))))))))
-    : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."));
+    items.length ? el("div", {class:"kw-toolbar"},
+      chipsWrap,
+      el("div", {class:"kw-controls"}, searchInput, catSelect, pillarSelect, resetBtn)
+    ) : null,
+    items.length ? tableHost : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."));
 }
 
 function promptView(p, rows){
@@ -560,7 +778,7 @@ function promptView(p, rows){
             rawModePrompts.has(r.id) ? rawModePrompts.delete(r.id) : rawModePrompts.add(r.id);
             render();
           }, "small") : null,
-          r.kind === "Bảng Silo SEO" ? btn("→ Xem Bảng Silo 25 dòng", () => go("du-an", p.id, "tu-khoa", "silo-panel"), "small") : null,
+          r.kind === "Bảng Silo SEO" ? btn("→ Xem Bảng Silo & Từ khoá", () => go("du-an", p.id, "tu-khoa", "silo-panel"), "small") : null,
           canWrite && r.status !== "Đã duyệt" ? approve : null),
         isOpen ? renderContentBody(r) : null);
     }));
