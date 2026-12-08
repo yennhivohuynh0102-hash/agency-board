@@ -521,15 +521,16 @@ function infoView(p){
     canWrite ? btn("Sửa thông tin", () => openForm("projects", PF, p), "small") : null), dl);
 }
 
-const kwFilterState = {status:"all", cat:"all", pillar:"all", q:""};
+const kwFilterState = {project:"", status:"all", cat:"all", subcat:"all", q:"", page:1, pageSize:100};
 const expandedKwSubs = new Set();
 
-function deriveKwMeta(r){
+function deriveKwMeta(r, siteBase){
+  const base = String(siteBase || "https://crusheenns.net").replace(/\/+$/, "");
   const code = String(r.code || "");
   const k = String(r.k || "");
   const url = String(r.liveUrl || r.url || "").trim();
-  const isPage = /^\[PAGE\s/i.test(k) || /^\[(KIẾN TRÚC|NHÓM NEWS CŨ)/i.test(k);
-  const isLive = Boolean(r.isLive) || /ĐÃ DEPLOY LIVE|ĐÃ BẬT|Roll No\.|Đích chuyển đổi|160 học sinh|Chống ăn thịt|Kết nối tự nhiên|Liên kết nội bộ|Bảo toàn 100%/i.test(code) || (isPage && !/Chờ Sếp/i.test(code));
+  const isPage = r.cat === "page" || /^\[PAGE\s/i.test(k) || /^\[(KIẾN TRÚC|NHÓM NEWS CŨ)/i.test(k);
+  const isLive = Boolean(r.isLive) || /ĐÃ DEPLOY LIVE|ĐÃ BẬT|Roll No\.|Đích chuyển đổi|160 học sinh|Chống ăn thịt|Kết nối tự nhiên|Liên kết nội bộ|Bảo toàn 100%/i.test(code) || (isPage && !/Chờ Sếp/i.test(code) && r.isLive !== false);
 
   let check = r.check || "";
   if (!check){
@@ -541,11 +542,10 @@ function deriveKwMeta(r){
   let cat = r.cat || "";
   if (!cat){
     if (/^\[PAGE\s/i.test(k)) cat = "page";
-    else if (/\/admissions\//i.test(url)) cat = "admissions";
-    else if (/\/parents\//i.test(url)) cat = "parents";
-    else if (/\/school-life\//i.test(url)) cat = "school-life";
-    else if (/\/school-news\//i.test(url)) cat = "school-news";
-    else cat = "other";
+    else {
+      const mPath = url.replace(/^https?:\/\/[^/]+/i, "").split("/").filter(Boolean);
+      cat = mPath.length >= 2 ? mPath[0] : (mPath[0] || "other");
+    }
   }
 
   const intentStr = String(r.intent || "") + " " + code + " " + k;
@@ -555,7 +555,7 @@ function deriveKwMeta(r){
     else if (/Pillar 2/i.test(intentStr)) pillar = "P2";
     else if (/Pillar 3/i.test(intentStr)) pillar = "P3";
     else if (/Pillar 4/i.test(intentStr)) pillar = "P4";
-    else pillar = "Page";
+    else pillar = isPage ? "Page" : "";
   }
   let tier = r.tier || "";
   if (!tier){
@@ -563,13 +563,24 @@ function deriveKwMeta(r){
     else if (/Tier 3/i.test(intentStr)) tier = "T3";
     else if (!isPage) tier = "T2";
   }
-  const fullUrl = url.startsWith("/") ? ("https://crusheenns.net" + url) : url;
-  const shortPlan = fullUrl.replace(/^https?:\/\/(www\.)?crusheenns\.net/i, "") || "/";
-  return {isLive, check, cat, pillar, tier, fullUrl, shortPlan, isPage};
+  const subcat = String(r.subcat || r.intent || "—").trim();
+  const subcatKey = String(r.subcat || pillar || "other").trim();
+  const fullUrl = url ? (url.startsWith("/") ? (base + url) : url) : "";
+  const shortPlan = fullUrl ? (fullUrl.replace(/^https?:\/\/[^/]+/i, "") || "/") : "—";
+  return {isLive, check, cat, subcat, subcatKey, pillar, tier, fullUrl, shortPlan, isPage};
 }
 
 function keywordView(p, items){
-  const enriched = items.map((r, idx) => ({r, idx, m: deriveKwMeta(r)}));
+  if (kwFilterState.project !== p.id){
+    kwFilterState.project = p.id;
+    kwFilterState.status = "all";
+    kwFilterState.cat = "all";
+    kwFilterState.subcat = "all";
+    kwFilterState.q = "";
+    kwFilterState.page = 1;
+  }
+  const siteBase = psite(p.id);
+  const enriched = items.map((r, idx) => ({r, idx, m: deriveKwMeta(r, siteBase)}));
   const counts = {
     all: enriched.length,
     cho_check: enriched.filter(x => x.m.check === "Chờ Check").length,
@@ -578,7 +589,16 @@ function keywordView(p, items){
     hang_doi: enriched.filter(x => !x.m.isLive).length
   };
 
+  const catCounts = new Map();
+  const subcatCounts = new Map();
+  for (const {r, m} of enriched){
+    catCounts.set(m.cat, (catCounts.get(m.cat) || 0) + 1);
+    const sk = r.subcat ? r.subcat : (m.pillar || "");
+    if (sk) subcatCounts.set(sk, (subcatCounts.get(sk) || 0) + 1);
+  }
+
   const tableHost = el("div", {class:"scroll"});
+  const pagerHost = el("div", {class:"row between", style:"margin-top:10px"});
   const countLabel = el("span", {class:"muted", style:"font-size:13px"});
 
   function getFiltered(){
@@ -590,12 +610,12 @@ function keywordView(p, items){
       if (kwFilterState.status === "da_dang" && !m.isLive) return false;
       if (kwFilterState.status === "hang_doi" && m.isLive) return false;
       if (kwFilterState.cat !== "all" && m.cat !== kwFilterState.cat) return false;
-      if (kwFilterState.pillar !== "all"){
-        if (kwFilterState.pillar.startsWith("T") && m.tier !== kwFilterState.pillar) return false;
-        if (kwFilterState.pillar.startsWith("P") && m.pillar !== kwFilterState.pillar) return false;
+      if (kwFilterState.subcat !== "all"){
+        const rowSk = r.subcat ? r.subcat : m.pillar;
+        if (rowSk !== kwFilterState.subcat && m.tier !== kwFilterState.subcat) return false;
       }
       if (q){
-        const hay = [r.k, r.sub, r.url, r.volume, r.intent, r.code, m.check].join(" ").toLowerCase();
+        const hay = [r.primaryKw, r.title, r.k, r.sub, r.subcat, m.cat, r.url, r.volume, r.intent, r.code, m.check].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -603,14 +623,15 @@ function keywordView(p, items){
   }
 
   function renderSubPills(r, idx){
-    const arr = String(r.sub || "").split(/[,;]/).map(s => s.trim()).filter(Boolean);
-    if (!arr.length) return el("span", {class:"muted"}, "—");
+    const arr = String(r.sub || "").split(/[;]/).map(s => s.trim()).filter(Boolean);
+    const list = arr.length > 1 ? arr : String(r.sub || "").split(/[,;]/).map(s => s.trim()).filter(Boolean);
+    if (!list.length) return el("span", {class:"muted"}, "—");
     const key = p.id + ":" + idx;
     const expanded = expandedKwSubs.has(key);
-    const shown = expanded ? arr : arr.slice(0, 6);
+    const shown = expanded ? list : list.slice(0, 6);
     const box = el("div", {class:"kw-sub-list"}, ...shown.map(s => pill(s, "neutral")));
-    if (arr.length > 6){
-      box.append(btn(expanded ? "Thu gọn" : "+" + (arr.length - 6) + " từ phụ", () => {
+    if (list.length > 6){
+      box.append(btn(expanded ? "Thu gọn" : "+" + (list.length - 6) + " từ phụ", () => {
         expanded ? expandedKwSubs.delete(key) : expandedKwSubs.add(key);
         paintTable();
       }, "small"));
@@ -618,67 +639,100 @@ function keywordView(p, items){
     return box;
   }
 
-  function toggleCheckRow(r, m){
+  async function toggleCheckRow(r, m){
     if (!canWrite) return;
     const order = ["Chờ Check", "Đã duyệt", "Cần sửa"];
     const next = order[(order.indexOf(m.check) + 1) % order.length];
     r.check = next;
-    save("Sếp cập nhật cột Chờ Check: " + next);
-    render();
+    try { await pushBoard(); fail(""); }
+    catch (e){ fail("Chưa lưu được (" + e.message + ")."); }
   }
 
   function paintTable(){
     const rows = getFiltered();
-    countLabel.textContent = "Đang hiển thị " + rows.length + " / " + items.length + " dòng";
+    const totalPages = Math.max(1, Math.ceil(rows.length / kwFilterState.pageSize));
+    if (kwFilterState.page > totalPages) kwFilterState.page = totalPages;
+    if (kwFilterState.page < 1) kwFilterState.page = 1;
+    const startIdx = (kwFilterState.page - 1) * kwFilterState.pageSize;
+    const pageRows = rows.slice(startIdx, startIdx + kwFilterState.pageSize);
+
+    countLabel.textContent = "Đang lọc " + rows.length + " / " + items.length + " bộ từ khoá" + (rows.length > kwFilterState.pageSize ? (" (Trang " + kwFilterState.page + "/" + totalPages + ")") : "");
     if (!rows.length){
       tableHost.replaceChildren(el("p", {class:"muted", style:"padding:12px 4px"}, "Không có dòng nào khớp bộ lọc hiện tại."));
+      pagerHost.replaceChildren();
       return;
     }
     tableHost.replaceChildren(
       el("table", null,
         el("thead", null, el("tr", null,
           el("th", {style:"width:42px"}, "#"),
-          el("th", {style:"min-width:240px"}, "Nhóm Chủ đề & Từ khoá chính (Vol · KD)"),
-          el("th", {style:"min-width:230px"}, "Từ khoá phụ / Biến thể"),
-          el("th", {style:"min-width:170px"}, "Silo & Pillar / Góc nội dung"),
-          el("th", {style:"width:135px"}, "Chờ Check"),
-          el("th", {style:"min-width:210px"}, "Trạng thái & Link Web")
+          el("th", {style:"min-width:220px"}, "Từ khoá chính"),
+          el("th", {style:"min-width:240px"}, "Từ khoá phụ"),
+          el("th", {style:"min-width:175px"}, "Phân category"),
+          el("th", {style:"min-width:145px"}, "Category (/cat/slug)"),
+          el("th", {style:"min-width:215px"}, "Tình trạng (Check · Hàng đợi · URL)")
         )),
-        el("tbody", null, ...rows.map(({r, idx, m}) => {
+        el("tbody", null, ...pageRows.map(({r, idx, m}) => {
           const checkTone = m.check === "Đã duyệt" ? "" : m.check === "Cần sửa" ? "bad" : "warn";
           const checkLabel = m.check === "Đã duyệt" ? "✅ Đã duyệt" : m.check === "Cần sửa" ? "✏️ Cần sửa" : "⏳ Chờ Check";
           const checkNode = canWrite
             ? el("button", {type:"button", class:"pill " + checkTone, style:"cursor:pointer;border:1px solid currentColor", title:"Bấm để đổi trạng thái Check", onclick:() => toggleCheckRow(r, m)}, checkLabel)
             : pill(checkLabel, checkTone);
 
-          const pubCell = m.isLive
+          const pubBadge = m.isLive
+            ? pill("🟢 Đã lên Web (noindex)", "")
+            : pill("🗂️ Hàng đợi", "neutral");
+
+          const urlNode = m.isLive && /^https?:\/\//i.test(m.fullUrl)
+            ? el("a", {href:m.fullUrl, target:"_blank", rel:"noopener noreferrer", class:"kw-live-link"}, m.fullUrl.replace(/^https?:\/\/(www\.)?/, "") + " ↗")
+            : el("code", {class:"kw-url-plan"}, "URL: " + m.shortPlan);
+
+          const mainKwNode = r.primaryKw
             ? el("div", null,
-                pill("🟢 Đã đăng (noindex)", ""),
-                /^https?:\/\//i.test(m.fullUrl)
-                  ? el("a", {href:m.fullUrl, target:"_blank", rel:"noopener noreferrer", class:"kw-live-link"}, m.fullUrl.replace(/^https?:\/\/(www\.)?/, "") + " ↗")
-                  : null)
+                el("strong", {style:"font-size:14px"}, r.primaryKw),
+                r.volume ? el("div", {class:"muted", style:"font-size:12px;margin-top:2px"}, r.volume) : null,
+                r.title ? el("div", {style:"font-size:12.5px;margin-top:3px;color:var(--fg);opacity:.88"}, r.title) : null)
             : el("div", null,
-                pill("🗂️ Hàng đợi", "neutral"),
-                el("code", {class:"kw-url-plan"}, "Dự kiến: " + m.shortPlan));
+                el("strong", null, r.k || "—"),
+                r.volume ? el("div", {class:"muted", style:"font-size:12px;margin-top:3px"}, r.volume) : null);
+
+          const catPillText = m.cat === "page" ? "Page trụ cột" : ("/" + m.cat + "/");
 
           return el("tr", null,
             el("td", {class:"num muted"}, String(idx + 1)),
-            el("td", null, el("strong", null, r.k || "—"), r.volume ? el("div", {class:"muted", style:"font-size:12px;margin-top:3px"}, r.volume) : null),
+            el("td", null, mainKwNode),
             el("td", null, renderSubPills(r, idx)),
-            el("td", null, el("div", {style:"font-size:13px"}, r.intent || "—")),
-            el("td", null, checkNode),
-            el("td", null, pubCell)
+            el("td", null, el("div", {style:"font-size:12.8px;line-height:1.45"}, m.subcat)),
+            el("td", null, pill(catPillText, m.cat === "page" ? "" : "neutral")),
+            el("td", null,
+              el("div", {class:"row", style:"gap:6px"}, checkNode, pubBadge),
+              urlNode)
           );
         }))
       )
     );
+
+    if (rows.length > 100){
+      pagerHost.replaceChildren(
+        el("div", {class:"row"},
+          btn("← Trang trước", () => { if (kwFilterState.page > 1){ kwFilterState.page--; paintTable(); focusEl("silo-panel"); } }, "small"),
+          el("span", {class:"muted", style:"font-size:13px"}, "Trang " + kwFilterState.page + " / " + totalPages + " (hiển thị " + (startIdx + 1) + "–" + Math.min(rows.length, startIdx + pageRows.length) + " / " + rows.length + ")"),
+          btn("Trang sau →", () => { if (kwFilterState.page < totalPages){ kwFilterState.page++; paintTable(); focusEl("silo-panel"); } }, "small")),
+        el("div", {class:"row"},
+          kwFilterState.pageSize < 2000
+            ? btn("Hiện tất cả (" + rows.length + " dòng)", () => { kwFilterState.pageSize = 5000; kwFilterState.page = 1; paintTable(); }, "small")
+            : btn("Phân trang 100 dòng/trang", () => { kwFilterState.pageSize = 100; kwFilterState.page = 1; paintTable(); }, "small"))
+      );
+    } else {
+      pagerHost.replaceChildren();
+    }
   }
 
   const chipDefs = [
     ["all", "Tất cả (" + counts.all + ")"],
     ["cho_check", "⏳ Chờ Check (" + counts.cho_check + ")"],
-    ["hang_doi", "🗂️ Hàng đợi chưa đăng (" + counts.hang_doi + ")"],
-    ["da_dang", "🟢 Đã đăng kèm link (" + counts.da_dang + ")"],
+    ["hang_doi", "🗂️ Hàng đợi (" + counts.hang_doi + ")"],
+    ["da_dang", "🟢 Đã gắn URL Live (" + counts.da_dang + ")"],
     ["da_duyet", "✅ Đã duyệt (" + counts.da_duyet + ")"]
   ];
 
@@ -688,44 +742,37 @@ function keywordView(p, items){
       el("button", {
         type:"button",
         class:"kw-chip" + (kwFilterState.status === val ? " active" : ""),
-        onclick:() => { kwFilterState.status = val; paintChips(); paintTable(); }
+        onclick:() => { kwFilterState.status = val; kwFilterState.page = 1; paintChips(); paintTable(); }
       }, lbl)
     ));
   }
 
   const searchInput = el("input", {
     type:"search",
-    placeholder:"🔍 Tìm từ khoá chính, từ phụ, tiêu đề bài hoặc URL...",
+    placeholder:"🔍 Tìm từ khoá chính, từ phụ, phân category hoặc URL...",
     value: kwFilterState.q,
-    oninput: e => { kwFilterState.q = e.target.value; paintTable(); }
+    oninput: e => { kwFilterState.q = e.target.value; kwFilterState.page = 1; paintTable(); }
   });
 
-  const catSelect = el("select", {onchange: e => { kwFilterState.cat = e.target.value; paintTable(); }},
-    ...[
-      ["all", "Tất cả Silo Category"],
-      ["admissions", "Silo: /admissions/ (Nhập học)"],
-      ["parents", "Silo: /parents/ (Phụ huynh & Tâm lý)"],
-      ["school-life", "Silo: /school-life/ (Học tập, SESE & Trò chơi)"],
-      ["school-news", "Silo: /school-news/ (Dự án & Tin trường)"],
-      ["page", "Trang trụ cột & Công cụ (Pages)"]
-    ].map(([v, l]) => el("option", {value:v, selected: kwFilterState.cat === v ? "selected" : null}, l))
+  const catOptions = [["all", "Tất cả Category (" + catCounts.size + ")"]];
+  for (const [c, cnt] of Array.from(catCounts.entries())){
+    const lbl = c === "page" ? ("Page trụ cột (" + cnt + ")") : ("/" + c + "/ (" + cnt + ")");
+    catOptions.push([c, lbl]);
+  }
+  const catSelect = el("select", {onchange: e => { kwFilterState.cat = e.target.value; kwFilterState.page = 1; paintTable(); }},
+    ...catOptions.map(([v, l]) => el("option", {value:v, selected: kwFilterState.cat === v ? "selected" : null}, l))
   );
 
-  const pillarSelect = el("select", {onchange: e => { kwFilterState.pillar = e.target.value; paintTable(); }},
-    ...[
-      ["all", "Tất cả Pillar & Ưu tiên"],
-      ["P1", "Pillar 1: Learning & SESE"],
-      ["P2", "Pillar 2: Parenting & Child Growth"],
-      ["P3", "Pillar 3: Activities, Arts & Games"],
-      ["P4", "Pillar 4: Readiness & Admissions"],
-      ["T1", "★ Ưu tiên Tier 1 (Quick-Win)"],
-      ["T2", "Ưu tiên Tier 2 (Core)"],
-      ["T3", "Ưu tiên Tier 3 (Mở rộng)"]
-    ].map(([v, l]) => el("option", {value:v, selected: kwFilterState.pillar === v ? "selected" : null}, l))
+  const subcatOptions = [["all", "Tất cả Phân category (" + subcatCounts.size + ")"]];
+  for (const [sc, cnt] of Array.from(subcatCounts.entries())){
+    subcatOptions.push([sc, sc + " (" + cnt + ")"]);
+  }
+  const pillarSelect = el("select", {onchange: e => { kwFilterState.subcat = e.target.value; kwFilterState.page = 1; paintTable(); }},
+    ...subcatOptions.map(([v, l]) => el("option", {value:v, selected: kwFilterState.subcat === v ? "selected" : null}, l))
   );
 
   const resetBtn = btn("Xoá lọc", () => {
-    kwFilterState.status = "all"; kwFilterState.cat = "all"; kwFilterState.pillar = "all"; kwFilterState.q = "";
+    kwFilterState.status = "all"; kwFilterState.cat = "all"; kwFilterState.subcat = "all"; kwFilterState.q = ""; kwFilterState.page = 1;
     searchInput.value = ""; catSelect.value = "all"; pillarSelect.value = "all";
     paintChips(); paintTable();
   }, "small");
@@ -736,13 +783,13 @@ function keywordView(p, items){
   return el("section", {class:"panel", id:"silo-panel"},
     el("div", {class:"row between"},
       el("div", {class:"row"},
-        el("h3", null, "Bảng Silo URL & Nhóm Từ khoá (" + items.length + " mục)"),
+        el("h3", null, "Bảng Silo & Từ khoá (" + items.length + " bộ)"),
         countLabel),
-      items.length ? btn("Chép danh sách đang lọc", async () => {
+      items.length ? btn("Chép danh sách đang lọc (TSV)", async () => {
         const rows = getFiltered();
-        const header = ["#", "Nhóm chủ đề / KW chính", "KW phụ", "Silo & Pillar", "Chờ Check", "Trạng thái đăng", "URL"].join("\t");
+        const header = ["#", "Từ khoá chính", "Thông số Volume", "Từ khoá phụ", "Phân category", "Category", "Chờ Check", "Tình trạng", "URL"].join("\t");
         const lines = rows.map(({r, idx, m}) => [
-          idx + 1, r.k || "", r.sub || "", r.intent || "", m.check, m.isLive ? "Đã đăng" : "Hàng đợi", m.fullUrl
+          idx + 1, r.primaryKw || r.k || "", r.volume || "", r.sub || "", m.subcat, m.cat, m.check, m.isLive ? "Đã lên Web" : "Hàng đợi", m.fullUrl
         ].join("\t"));
         try { await navigator.clipboard.writeText([header, ...lines].join("\n")); } catch (e){}
       }, "small") : null),
@@ -750,7 +797,8 @@ function keywordView(p, items){
       chipsWrap,
       el("div", {class:"kw-controls"}, searchInput, catSelect, pillarSelect, resetBtn)
     ) : null,
-    items.length ? tableHost : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."));
+    items.length ? tableHost : el("p", {class:"muted", style:"margin-top:8px"}, "Đang chờ SEO cập nhật bảng Silo & từ khoá."),
+    items.length ? pagerHost : null);
 }
 
 function promptView(p, rows){
