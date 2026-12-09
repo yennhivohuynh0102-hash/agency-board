@@ -233,29 +233,52 @@ function focusEl(domId){
 
 function fail(text){ $("notice").textContent = text; $("notice").hidden = !text; }
 
+async function fetchGistDirectRaw(id){
+  const rawUrl = "https://gist.githubusercontent.com/raw/" + encodeURIComponent(id) + "/agency-board-data.json?t=" + Date.now();
+  const r = await fetch(rawUrl, {cache:"no-store"});
+  if (!r.ok) throw new Error("RAW HTTP " + r.status);
+  return await r.json();
+}
+
+async function fetchGistViaApi(id, token){
+  const headers = {"Accept": "application/vnd.github+json"};
+  if (token) headers["Authorization"] = "Bearer " + token;
+  const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(id) + "?t=" + Date.now(), {headers, cache:"no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const g = await r.json();
+  const file = (g.files && (g.files["agency-board-data.json"] || Object.values(g.files)[0])) || null;
+  if (!file) throw new Error("Gist rỗng");
+  if ((file.truncated || !file.content) && file.raw_url){
+    const rr = await fetch(file.raw_url + (file.raw_url.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache:"no-store"});
+    if (!rr.ok) throw new Error("RAW_URL HTTP " + rr.status);
+    return await rr.json();
+  }
+  return JSON.parse(file.content);
+}
+
 async function loadBoard(){
   try {
     let raw = null;
     if (gistId){
-      const headers = {"Accept": "application/vnd.github+json"};
-      if (ghToken) headers["Authorization"] = "Bearer " + ghToken;
-      const r = await fetch("https://api.github.com/gists/" + encodeURIComponent(gistId) + "?t=" + Date.now(), {headers, cache:"no-store"});
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const g = await r.json();
-      const file = g.files["agency-board-data.json"] || Object.values(g.files)[0];
-      if (!file) throw new Error("Gist rỗng");
-      if ((file.truncated || (file.size && file.size > 700000)) && file.raw_url){
-        const rr = await fetch(file.raw_url, {cache:"no-store"});
-        if (!rr.ok) throw new Error("Raw HTTP " + rr.status);
-        raw = await rr.json();
+      if (ghToken){
+        try { raw = await fetchGistViaApi(gistId, ghToken); }
+        catch (e1){
+          try { raw = await fetchGistDirectRaw(gistId); }
+          catch (e2){
+            const fb = await fetch("./data.json?t=" + Date.now(), {cache:"no-store"});
+            if (!fb.ok) throw e1;
+            raw = await fb.json();
+          }
+        }
       } else {
-        try {
-          raw = JSON.parse(file.content);
-        } catch (parseErr) {
-          if (!file.raw_url) throw parseErr;
-          const rr = await fetch(file.raw_url, {cache:"no-store"});
-          if (!rr.ok) throw new Error("Raw HTTP " + rr.status);
-          raw = await rr.json();
+        try { raw = await fetchGistDirectRaw(gistId); }
+        catch (e1){
+          try { raw = await fetchGistViaApi(gistId, ""); }
+          catch (e2){
+            const fb = await fetch("./data.json?t=" + Date.now(), {cache:"no-store"});
+            if (!fb.ok) throw e2;
+            raw = await fb.json();
+          }
         }
       }
     } else {
